@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Expense Tracker</title>
+<meta name="description" content="Personal Expense Tracker helps you understand where your money goes. Record purchases by category and see totals instantly.">
+<style>
+:root{--bg:#f7f9fb;--surface:#fff;--text:#14202b;--muted:#5b6b7a;--line:#e3e9ef;--brand:#0f9d7a;--brand-dark:#0b7a5f;--soft:#e6f6f1;--radius:16px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1419;--surface:#161e26;--text:#e8eef3;--muted:#9aabba;--line:#26323d;--brand:#2fc9a1;--brand-dark:#5ae0bd;--soft:#14302a;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{font-weight:800;font-size:1.1rem;color:var(--text);text-decoration:none}
+.logo span{color:var(--brand)}
+nav ul{display:flex;gap:22px;list-style:none;padding:0}
+nav a{color:var(--muted);text-decoration:none;font-size:.95rem}
+nav a:hover{color:var(--brand)}
+.btn{display:inline-block;background:var(--brand);color:#fff;padding:12px 22px;border-radius:999px;font-weight:600;text-decoration:none;border:0;cursor:pointer;font-size:1rem}
+.btn:hover{background:var(--brand-dark)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft)}
+.hero{padding:84px 0 64px;text-align:center}
+.hero .tag{display:inline-block;background:var(--soft);color:var(--brand-dark);padding:6px 14px;border-radius:999px;font-size:.85rem;font-weight:600}
+.hero h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.15;margin:18px auto;max-width:720px}
+.hero h1 em{font-style:normal;color:var(--brand)}
+.hero p{max-width:600px;margin:0 auto 28px;color:var(--muted);font-size:1.1rem}
+.hero .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+section{padding:64px 0}
+section h2{font-size:1.8rem;text-align:center;margin-bottom:8px}
+.sub{text-align:center;color:var(--muted);max-width:560px;margin:0 auto 36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+.card .n{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--brand-dark);display:grid;place-items:center;font-weight:700;margin-bottom:12px}
+.card h3{margin-bottom:6px;font-size:1.1rem}
+.card p{color:var(--muted);font-size:.95rem}
+.alt{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:760px){.demo{grid-template-columns:1fr}nav ul{display:none}}
+label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}
+input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+input:focus,select:focus{outline:2px solid var(--brand);outline-offset:1px}
+.demo .btn{margin-top:16px;width:100%}
+.row{display:flex;justify-content:space-between;font-size:.95rem;margin-top:14px}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .3s}
+.total{font-size:1.9rem;font-weight:800;margin-bottom:4px}
+.empty{color:var(--muted);font-size:.95rem}
+.recent{list-style:none;padding:0;margin-top:18px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+.recent li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;margin-top:12px;font:inherit;font-size:.85rem}
+.about{max-width:680px;margin:0 auto;text-align:center;color:var(--muted)}
+footer{border-top:1px solid var(--line);background:var(--surface);padding:28px 0;text-align:center;color:var(--muted);font-size:.9rem}
+</style>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f9d7a"><link rel="apple-touch-icon" href="/icon-192.png"><script src="/pwa.js" defer></script></head>
+<body>
+<header><div class="wrap"><nav>
+<a class="logo" href="#home">Expense<span>Tracker</span></a>
+<ul><li><a href="#how">How it works</a></li><li><a href="#features">Features</a></li><li><a href="#demo">Try it</a></li><li><a href="#about">About</a></li></ul>
+<span style="display:flex;gap:8px;align-items:center"><button class="btn ghost install" style="display:none" type="button">Install app</button><a class="btn" href="/app.html">Log in / Sign up</a></span>
+</nav></div></header>
+
+<main>
+<section class="hero" id="home"><div class="wrap">
+<span class="tag">Simple personal finance</span>
+<h1>See exactly <em>where your money goes</em></h1>
+<p>Personal Expense Tracker lets you record your purchases by category, like food and transport, and instantly shows the total for each one.</p>
+<div class="cta"><a class="btn" href="/app.html">Get started</a><a class="btn ghost" href="#how">How it works</a></div>
+</div></section>
+
+<section class="alt" id="how"><div class="wrap">
+<h2>How it works</h2><p class="sub">Three simple steps to understand your spending.</p>
+<div class="grid">
+<div class="card"><div class="n">1</div><h3>Record a purchase</h3><p>Enter the amount and what you bought each time you spend money.</p></div>
+<div class="card"><div class="n">2</div><h3>Choose a category</h3><p>Sort it under Food, Transport, Bills, Shopping and more.</p></div>
+<div class="card"><div class="n">3</div><h3>See your totals</h3><p>View the total for each category and spot where most of your money goes.</p></div>
+</div></div></section>
+
+<section id="features"><div class="wrap">
+<h2>Features</h2><p class="sub">Everything you need, nothing you don't.</p>
+<div class="grid">
+<div class="card"><h3>Category tracking</h3><p>Group expenses under categories that match your daily life.</p></div>
+<div class="card"><h3>Totals per category</h3><p>Know how much you spent on food, transport and more at a glance.</p></div>
+<div class="card"><h3>Clear overview</h3><p>A simple summary shows your overall spending and biggest categories.</p></div>
+<div class="card"><h3>Easy to use</h3><p>A clean layout that anyone can understand without training.</p></div>
+</div></div></section>
+
+<section class="alt" id="demo"><div class="wrap">
+<h2>Try it yourself</h2><p class="sub">Add a few purchases and watch the totals update. Your entries stay in this browser only.</p>
+<div class="demo">
+<div class="card">
+<h3>Add a purchase</h3>
+<label for="amt">Amount</label><input id="amt" type="number" min="0" step="0.01" placeholder="0.00">
+<label for="cat">Category</label>
+<select id="cat"><option>Food</option><option>Transport</option><option>Bills</option><option>Shopping</option><option>Other</option></select>
+<label for="note">Note (optional)</label><input id="note" type="text" maxlength="40" placeholder="e.g. Lunch">
+<button class="btn" id="add" type="button">Add purchase</button>
+</div>
+<div class="card">
+<h3>Your totals</h3>
+<div class="total" id="total">0.00</div>
+<div id="cats"><p class="empty">No purchases yet. Add one to get started.</p></div>
+<ul class="recent" id="recent"></ul>
+<button class="link" id="clear" type="button">Clear all</button>
+</div>
+</div></div></section>
+
+<section id="about"><div class="wrap">
+<h2>About the project</h2>
+<p class="sub">Built to make personal spending easier to understand.</p>
+<p class="about">Many people finish the month wondering where their money went. Personal Expense Tracker answers that by turning everyday purchases into clear category totals, so you can make smarter choices about what you spend.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">Created by Renzo Limos &middot; 2026</div></footer>
+
+<script>
+(function(){
+var KEY="expenses-v1",items=[];
+try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){items=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+function money(n){return n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+function render(){
+var sums={},total=0;
+items.forEach(function(i){sums[i.c]=(sums[i.c]||0)+i.a;total+=i.a});
+document.getElementById("total").textContent=money(total);
+var box=document.getElementById("cats");box.textContent="";
+var keys=Object.keys(sums).sort(function(a,b){return sums[b]-sums[a]});
+if(!keys.length){var p=document.createElement("p");p.className="empty";p.textContent="No purchases yet. Add one to get started.";box.appendChild(p)}
+keys.forEach(function(k){
+var d=document.createElement("div"),r=document.createElement("div"),b=document.createElement("div"),f=document.createElement("i");
+r.className="row";r.innerHTML="<span></span><strong></strong>";
+r.firstChild.textContent=k;r.lastChild.textContent=money(sums[k]);
+b.className="bar";f.style.width=(sums[k]/total*100)+"%";b.appendChild(f);
+d.appendChild(r);d.appendChild(b);box.appendChild(d)});
+var ul=document.getElementById("recent");ul.textContent="";
+items.slice(-4).reverse().forEach(function(i){
+var li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("span");
+a.textContent=i.c+(i.n?" · "+i.n:"");b.textContent=money(i.a);li.appendChild(a);li.appendChild(b);ul.appendChild(li)})}
+document.getElementById("add").addEventListener("click",function(){
+var a=parseFloat(document.getElementById("amt").value);
+if(!(a>0)){document.getElementById("amt").focus();return}
+items.push({a:a,c:document.getElementById("cat").value,n:document.getElementById("note").value.trim()});
+save();document.getElementById("amt").value="";document.getElementById("note").value="";render()});
+document.getElementById("clear").addEventListener("click",function(){items=[];save();render()});
+render();
+})();
+</script>
+</body>
+</html>
