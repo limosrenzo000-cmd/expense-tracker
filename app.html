@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Expenses - Personal Expense Tracker</title><link rel="stylesheet" href="/app.css"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0f9d7a"><link rel="apple-touch-icon" href="/icon-192.png"><script src="/pwa.js" defer></script></head>
+<body>
+<header><div class="wrap bar-top">
+<a class="logo" href="/">Expense<span>Tracker</span></a><button class="btn ghost install" style="display:none" type="button">Install app</button>
+<div class="right hide" id="userbar"><span id="who"></span><button class="btn ghost" id="logout" type="button">Log out</button></div>
+</div></header>
+<main class="wrap">
+<div id="auth" class="card narrow hide">
+<div class="tabs"><button class="tab on" id="tlogin" type="button">Log in</button><button class="tab" id="tsign" type="button">Sign up</button></div>
+<p class="note" id="note">No password needed. Just use your email.</p>
+<div id="nameBox" class="hide"><label for="name">Name</label><input id="name" autocomplete="name" maxlength="60"></div>
+<label for="email">Email</label><input id="email" type="email" autocomplete="email">
+<div class="err" id="err" role="alert"></div>
+<button class="btn" id="go" type="button" style="width:100%">Log in</button>
+</div>
+<div id="tracker" class="hide">
+<h1>Your expenses</h1>
+<div class="two">
+<div class="card"><h2>Add a purchase</h2>
+<label for="amt">Amount</label><input id="amt" type="number" min="0" step="0.01" placeholder="0.00">
+<label for="cat">Category</label><select id="cat"><option>Food</option><option>Transport</option><option>Bills</option><option>Shopping</option><option>Other</option></select>
+<label for="note">Note (optional)</label><input id="note" maxlength="60" placeholder="e.g. Lunch">
+<div class="err" id="err2"></div><button class="btn" id="add" type="button" style="width:100%">Add purchase</button></div>
+<div class="card"><h2>Totals</h2><div class="total" id="total">0.00</div><div id="cats"></div></div>
+</div>
+<div class="card"><h2>All purchases</h2><ul class="list" id="list"></ul></div>
+</div>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)},mode="login",items=[],linkMode=false;
+function money(n){return Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}
+async function api(p,m,b){var r=await fetch("/api"+p,{method:m||"GET",headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined});
+var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.error||"Something went wrong");return d}
+function setMode(m){mode=m;$("tlogin").className="tab"+(m=="login"?" on":"");$("tsign").className="tab"+(m=="sign"?" on":"");
+$("nameBox").className=m=="sign"?"":"hide";$("go").textContent=linkMode?"Send me a login link":m=="sign"?"Create account":"Log in";$("err").textContent=""}
+$("tlogin").onclick=function(){setMode("login")};$("tsign").onclick=function(){setMode("sign")};
+async function go(){$("err").className="err";$("err").textContent="";try{
+if(linkMode){if(mode=="sign"&&!$("name").value.trim()){$("err").textContent="Enter your name.";return}
+await api("/link","POST",{email:$("email").value,name:mode=="sign"?$("name").value:""});
+$("err").className="err ok";$("err").textContent="If that email can log in, we sent a login link. Check your inbox and spam folder. New here? Use Sign up.";return}
+var u=mode=="sign"?await api("/signup","POST",{name:$("name").value,email:$("email").value}):await api("/login","POST",{email:$("email").value});
+show(u)}catch(e){$("err").textContent=e.message}}
+$("go").onclick=go;$("email").onkeydown=function(e){if(e.key==="Enter")go()};
+$("logout").onclick=async function(){await api("/logout","POST");location.reload()};
+function show(u){$("auth").className="card narrow hide";$("tracker").className="";$("userbar").className="right";$("who").textContent=u.name;load()}
+async function load(){items=await api("/expenses");draw()}
+function draw(){var s={},t=0;items.forEach(function(i){s[i.category]=(s[i.category]||0)+i.amount;t+=i.amount});
+$("total").textContent=money(t);var c=$("cats");c.textContent="";var k=Object.keys(s).sort(function(a,b){return s[b]-s[a]});
+if(!k.length){var p=document.createElement("p");p.className="empty";p.textContent="No purchases yet.";c.appendChild(p)}
+k.forEach(function(n){var d=document.createElement("div"),r=document.createElement("div"),m=document.createElement("div"),f=document.createElement("i"),a=document.createElement("span"),b=document.createElement("strong");
+r.className="row";a.textContent=n;b.textContent=money(s[n]);r.appendChild(a);r.appendChild(b);m.className="meter";f.style.width=(s[n]/t*100)+"%";m.appendChild(f);d.appendChild(r);d.appendChild(m);c.appendChild(d)});
+var l=$("list");l.textContent="";items.forEach(function(i){var li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("span"),x=document.createElement("button");
+a.textContent=i.category+(i.note?" - "+i.note:"")+"  ";var sm=document.createElement("small");sm.textContent=new Date(i.created_at).toLocaleDateString();a.appendChild(sm);
+b.textContent=money(i.amount);x.className="x";x.textContent="Delete";x.onclick=async function(){await api("/expenses/"+i.id,"DELETE");load()};
+b.appendChild(document.createTextNode(" "));b.appendChild(x);li.appendChild(a);li.appendChild(b);l.appendChild(li)})}
+$("add").onclick=async function(){$("err2").textContent="";try{await api("/expenses","POST",{amount:$("amt").value,category:$("cat").value,note:$("note").value});
+$("amt").value="";$("note").value="";load()}catch(e){$("err2").textContent=e.message}};
+(async function(){
+var tk=new URLSearchParams(location.search).get("login");
+try{linkMode=(await api("/mode")).mode=="link"}catch(e){}
+if(linkMode)$("note").textContent="No password needed. We email you a link to log in.";
+setMode("login");
+if(tk){try{var u=await api("/link/verify","POST",{token:tk});history.replaceState(null,"","/app.html");show(u);return}
+catch(e){history.replaceState(null,"","/app.html");$("auth").className="card narrow";$("err").textContent=e.message;return}}
+api("/me").then(show).catch(function(){$("auth").className="card narrow"})})();
+</script></body></html>
