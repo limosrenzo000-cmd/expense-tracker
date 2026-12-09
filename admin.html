@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - Personal Expense Tracker</title><link rel="stylesheet" href="/app.css"><link rel="manifest" href="/admin.webmanifest"><meta name="theme-color" content="#0f9d7a"><link rel="apple-touch-icon" href="/icon-192.png"><script src="/pwa.js" defer></script></head>
+<body>
+<header><div class="wrap bar-top"><span class="logo">Expense<span>Tracker</span> Admin</span>
+<div class="right"><button class="btn ghost install" style="display:none" type="button">Install app</button><button class="btn ghost hide" id="out" type="button">Log out</button></div></div></header>
+<main class="wrap">
+<div id="login" class="card narrow hide">
+<h1 id="ltitle">Admin login</h1>
+<p class="note hide" id="lhelp">Enter your admin email and we will send you a link to reset your password.</p>
+<div id="emBox"><label for="em">Admin email</label><input id="em" type="email" autocomplete="email"></div>
+<div id="pwBox"><label for="pw" id="pwl">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+<div class="err" id="msg" role="alert"></div>
+<button class="btn" id="go" type="button" style="width:100%">Log in</button>
+<button class="linkbtn" id="forgot" type="button">Forgot password?</button>
+</div>
+<div id="panel" class="hide">
+<h1>Admin panel</h1>
+<div class="card hide" id="tmp"><h2>Temporary password</h2><p class="note" id="tmpnote"></p><div class="code" id="tmpcode"></div></div>
+<div class="stats" id="stats"></div>
+<div class="card"><h2>Users (<span id="count">0</span>)</h2><div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Last login</th><th>Last seen</th><th>Purchases</th><th>Total</th><th></th></tr></thead><tbody id="users"></tbody></table></div></div>
+<div class="card"><h2>Recent activity</h2><div class="scroll"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead><tbody id="acts"></tbody></table></div></div>
+<div class="card"><h2>Email check</h2><p class="note">Sends a test email to your admin email. If it fails, the message below tells you why.</p><button class="btn" id="tmail" type="button">Send test email</button><div class="err" id="tres" role="alert"></div></div>
+<p class="empty" style="font-size:.85rem">Updates every 30 seconds. "Online now" means seen in the last 5 minutes. Days start at midnight UTC.</p>
+</div>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)},timer,mode="login",token=new URLSearchParams(location.search).get("reset");
+function d(v){return v?new Date(v).toLocaleString():"-"}
+function get(p){return fetch("/api"+p).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+async function post(p,b){var r=await fetch("/api"+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});var x=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(x.error||"Failed");return x}
+function row(cells){var tr=document.createElement("tr");cells.forEach(function(v){var td=document.createElement("td");if(v instanceof Node)td.appendChild(v);else td.textContent=v;tr.appendChild(td)});return tr}
+function fill(id,rows){var b=$(id);b.textContent="";rows.forEach(function(r){b.appendChild(row(r))})}
+function cards(s){var el=$("stats");el.textContent="";
+[["Online now",s.online_now,1],["Visitors today",s.visitors_today],["Total visitors",s.visitors_total],["Registered users",s.users],
+["New users today",s.new_today],["Active (24h)",s.active_24h],["Active (7 days)",s.active_7d],["Logins today",s.logins_today],["Reset requests today",s.resets_today],
+["Purchases recorded",s.purchases],["Total recorded",s.total.toFixed(2)]].forEach(function(c){
+var d1=document.createElement("div"),b=document.createElement("b"),sp=document.createElement("span");
+d1.className="stat"+(c[2]?" live":"");b.textContent=c[1];sp.textContent=c[0];d1.appendChild(b);d1.appendChild(sp);el.appendChild(d1)})}
+function resetBtn(x){if(x.role==="admin")return"";var b=document.createElement("button");b.className="btn ghost sm";b.type="button";b.textContent="Reset password";
+b.onclick=async function(){if(!confirm("Make a new temporary password for "+x.name+"?"))return;
+try{var r=await post("/admin/users/"+x.id+"/reset");$("tmpnote").textContent="Give this to "+r.name+" ("+r.email+"). They log in with it, then change it under Change password.";
+$("tmpcode").textContent=r.temp;$("tmp").className="card";window.scrollTo(0,0);refresh()}catch(e){alert(e.message)}};return b}
+var AL={forgot_password:"\u26A0 Forgot password request",forgot_unknown_email:"Forgot password (email not registered)",password_reset:"Password changed from reset link",admin_reset_password:"Admin reset a password",admin_login:"Admin login"};
+async function refresh(){
+var r=await Promise.all([get("/admin/stats"),get("/admin/users"),get("/admin/activity")]),s=r[0],u=r[1],a=r[2];
+cards(s);$("count").textContent=u.length;
+fill("users",u.map(function(x){var on=x.last_seen&&Date.now()-new Date(x.last_seen)<3e5;return[x.name,x.email,x.role,d(x.created_at),d(x.last_login),on?"Online now":d(x.last_seen),x.purchases,x.total.toFixed(2),resetBtn(x)]}));
+fill("acts",a.map(function(x){return[d(x.created_at),x.name?x.name+" ("+x.email+")":(x.action=="forgot_unknown_email"?"Not registered":"deleted user"),AL[x.action]||x.action,x.detail||""]}))}
+function msg(t,ok){$("msg").className="err"+(ok?" ok":"");$("msg").textContent=t||""}
+function vis(id,on){$(id).className=on?"":"hide"}
+function setMode(m){mode=m;var f=m=="forgot",r=m=="reset";
+$("ltitle").textContent=f?"Forgot password":r?"Choose a new password":"Admin login";
+vis("lhelp",f);vis("emBox",!r);vis("pwBox",!f);$("pwl").textContent=r?"New password (8+ characters)":"Password";
+$("go").textContent=f?"Send reset link":r?"Save new password":"Log in";
+$("forgot").textContent=f?"Back to log in":"Forgot password?";vis("forgot",!r);msg("")}
+async function start(){await get("/admin/me");await refresh();vis("login",0);vis("panel",1);$("out").className="btn ghost";
+clearInterval(timer);timer=setInterval(function(){refresh().catch(function(){})},30000)}
+$("forgot").onclick=function(){setMode(mode=="forgot"?"login":"forgot")};
+async function doGo(){msg("");try{
+if(mode=="forgot"){await post("/admin/forgot",{email:$("em").value});msg("If that email belongs to the admin, a reset link was sent. Check your inbox and spam folder.",1);return}
+if(mode=="reset"){await post("/reset",{token:token,password:$("pw").value});$("pw").value="";history.replaceState(null,"","/admin.html");token=null;setMode("login");msg("Password changed. Please log in.",1);return}
+await post("/admin/login",{email:$("em").value,password:$("pw").value});$("pw").value="";await start()}catch(e){msg(e.message)}}
+$("go").onclick=doGo;$("pw").onkeydown=function(e){if(e.key==="Enter")doGo()};
+$("tmail").onclick=async function(){var t=$("tres");t.className="err";t.textContent="Sending...";
+try{var r=await post("/admin/test-email");if(r.ok){t.className="err ok";t.textContent="Sent to "+r.to+". Check your inbox and the spam folder."}else{t.textContent=r.error||"Failed"}}catch(e){t.textContent=e.message}};
+$("out").onclick=async function(){await post("/admin/logout");location.reload()};
+if(token){$("login").className="card narrow";setMode("reset")}else start().catch(function(){$("login").className="card narrow"});
+</script></body></html>
